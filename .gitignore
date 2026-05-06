@@ -1,0 +1,8 @@
+PostgreSQL/Competitions_and_Matches.sql
+PostgreSQL/Faic_tet_lehoi.sql
+FAICxPVTF/FAICxPVTF.zip
+*.zip
+__pycache__/
+*.pyc
+.env
+*.env

@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chỉnh sửa - PixelMind</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <div class="edit-screen">
+            <div class="header">
+                <button class="back-btn" onclick="goBack()">← Quay lại</button>
+                <h2>✨ Chỉnh sửa ảnh</h2>
+            </div>
+            
+            <div class="edit-content">
+                <div class="image-preview">
+                    <h3>Ảnh vừa chụp:</h3>
+                    <img id="capturedImage" src="" alt="Captured photo">
+                </div>
+                
+                <div class="prompt-section">
+                    <h3>Mô tả cách bạn muốn chỉnh sửa ảnh:</h3>
+                    <textarea 
+                        id="promptInput" 
+                        placeholder="Ví dụ: thêm ánh sáng ấm áp, làm sáng và rõ nét hơn, thay đổi thành phong cách vintage..."
+                        rows="4"
+                    ></textarea>
+                    
+                    <div class="prompt-examples">
+                        <h4>Gợi ý:</h4>
+                        <div class="example-tags" id="exampleTags">
+                            <span class="tag" onclick="addExample('thêm ánh sáng ấm áp')">thêm ánh sáng ấm áp</span>
+                            <span class="tag" onclick="addExample('làm sáng và rõ nét hơn')">làm sáng và rõ nét hơn</span>
+                            <span class="tag" onclick="addExample('thay đổi thành phong cách vintage')">thay đổi thành phong cách vintage</span>
+                            <span class="tag" onclick="addExample('làm ảnh trở nên nghệ thuật hơn')">làm ảnh trở nên nghệ thuật hơn</span>
+                            <span class="tag" onclick="addExample('cải thiện chất lượng ảnh')">cải thiện chất lượng ảnh</span>
+                            <span class="tag" onclick="addExample('thêm hiệu ứng bokeh')">thêm hiệu ứng bokeh</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="model-info">
+                    <p><strong>✨ Sử dụng PhotoReal v2</strong> - Model AI tối ưu cho ảnh thực tế, giữ nguyên chi tiết gốc và chất lượng cao</p>
+                </div>
+                
+                <button id="processBtn" class="process-btn" onclick="processImage()">
+                    🚀 Tạo ảnh mới
+                </button>
+            </div>
+            
+            <!-- Loading modal -->
+            <div id="loadingModal" class="modal" style="display: none;">
+                <div class="modal-content loading-content">
+                    <div class="loading-spinner"></div>
+                    <h3>Đang xử lý ảnh...</h3>
+                    <p id="loadingDescription">AI đang tạo ra phiên bản mới của ảnh theo yêu cầu của bạn. Quá trình này có thể mất 25-30 giây.</p>
+                    <div class="loading-progress">
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="progressFill"></div>
+                        </div>
+                        <span id="progressText">0%</span>
+                    </div>
+                    <div class="loading-info">
+                        <p>✨ Sử dụng PhotoReal v2 cho chất lượng tốt nhất</p>
+                        <p id="enhancedPromptDisplay"></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="script.js"></script>
+    <script>
+        // Load captured image when page loads
+        window.addEventListener('load', function() {
+            const capturedImageData = localStorage.getItem('capturedImage');
+            if (!capturedImageData) {
+                PixelMind.showNotification('Không tìm thấy ảnh. Vui lòng chụp ảnh lại.', 'error');
+                window.location.href = 'camera.html';
+                return;
+            }
+            
+            document.getElementById('capturedImage').src = capturedImageData;
+            
+            // Load saved prompt if any
+            const savedPrompt = PixelMind.getSavedPrompt();
+            if (savedPrompt) {
+                document.getElementById('promptInput').value = savedPrompt;
+            }
+        });
+        
+        function addExample(text) {
+            const promptInput = document.getElementById('promptInput');
+            const currentText = promptInput.value.trim();
+            
+            if (currentText === '') {
+                promptInput.value = text;
+            } else {
+                promptInput.value = currentText + ', ' + text;
+            }
+            
+            promptInput.focus();
+        }
+        
+        function goBack() {
+            window.location.href = 'camera.html';
+        }
+        
+        async function processImage() {
+            const prompt = document.getElementById('promptInput').value.trim();
+            
+            if (!prompt) {
+                PixelMind.showNotification('Vui lòng nhập mô tả cách bạn muốn chỉnh sửa ảnh.', 'error');
+                return;
+            }
+            
+            const capturedImageData = localStorage.getItem('capturedImage');
+            if (!capturedImageData) {
+                PixelMind.showNotification('Không tìm thấy ảnh. Vui lòng chụp ảnh lại.', 'error');
+                return;
+            }
+            
+            // Save prompt for later use
+            PixelMind.savePrompt(prompt);
+            
+            // Show loading modal
+            showLoading(prompt);
+            
+            try {
+                // Convert base64 to blob
+                const response = await fetch(capturedImageData);
+                const blob = await response.blob();
+                
+                // Create form data với default optimized settings
+                const formData = new FormData();
+                formData.append('image', blob, 'captured.jpg');
+                formData.append('prompt', prompt);
+                formData.append('strength', '0.3'); // Default optimized strength
+                
+                // Send to backend (sử dụng simple endpoint)
+                const result = await fetch(`${PixelMind.API_BASE_URL}/api/upload`, {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await result.json();
+                
+                hideLoading();
+                
+                if (data.success) {
+                    // Store result data and go to result page
+                    localStorage.setItem('processResult', JSON.stringify(data));
+                    PixelMind.showNotification(`Tạo thành công ${data.total_images} ảnh!`, 'success');
+                    setTimeout(() => {
+                        window.location.href = 'result.html';
+                    }, 1000);
+                } else {
+                    PixelMind.showNotification('Lỗi xử lý ảnh: ' + data.error, 'error');
+                }
+                
+            } catch (error) {
+                hideLoading();
+                console.error('Error processing image:', error);
+                PixelMind.showNotification('Có lỗi xảy ra khi xử lý ảnh. Vui lòng thử lại.', 'error');
+            }
+        }
+        
+        function showLoading(prompt) {
+            document.getElementById('loadingModal').style.display = 'flex';
+            
+            // Show enhanced prompt info
+            const enhancedInfo = document.getElementById('enhancedPromptDisplay');
+            enhancedInfo.innerHTML = `<strong>Mô tả gốc:</strong> "${prompt}"`;
+            
+            // Simulate progress
+            let progress = 0;
+            const progressFill = document.getElementById('progressFill');
+            const progressText = document.getElementById('progressText');
+            
+            const interval = setInterval(() => {
+                progress += Math.random() * 3 + 1;
+                if (progress > 95) progress = 95;
+                
+                progressFill.style.width = progress + '%';
+                progressText.textContent = Math.round(progress) + '%';
+            }, 1000);
+            
+            // Store interval to clear later
+            window.loadingInterval = interval;
+        }
+        
+        function hideLoading() {
+            document.getElementById('loadingModal').style.display = 'none';
+            if (window.loadingInterval) {
+                clearInterval(window.loadingInterval);
+            }
+        }
+    </script>
+</body>
+</html>
