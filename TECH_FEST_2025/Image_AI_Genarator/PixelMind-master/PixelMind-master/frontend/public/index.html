@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Image-to-Image Generator</title>
+</head>
+<body>
+  <h1>🧠 Prompt + 📷 Image = 🎨</h1>
+
+  <input type="file" id="imageInput" accept="image/*" />
+  <input type="text" id="promptInput" placeholder="Enter your prompt..." />
+  <button onclick="generate()">🚀 Generate</button>
+
+  <h2>Result:</h2>
+  <img id="resultImage" style="max-width: 400px;" />
+
+  <script>
+    async function generate() {
+      const imageInput = document.getElementById('imageInput').files[0];
+      const prompt = document.getElementById('promptInput').value;
+
+      const formData = new FormData();
+      formData.append('image', imageInput);
+      formData.append('prompt', prompt);
+
+      const response = await fetch('http://localhost:8000/generate', {
+        method: 'POST',
+        body: formData
+      });
+
+      if (response.ok) {
+        const blob = await response.blob();
+        document.getElementById('resultImage').src = URL.createObjectURL(blob);
+      } else {
+        const err = await response.json();
+        alert("Error: " + err.error);
+      }
+    }
+  </script>
+</body>
+</html>

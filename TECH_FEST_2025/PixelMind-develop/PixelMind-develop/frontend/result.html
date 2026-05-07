@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kết quả - PixelMind</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <div class="result-screen">
+            <div class="header">
+                <h2>🎉 Kết quả</h2>
+                <p id="resultSummary"></p>
+            </div>
+            
+            <div class="result-content">
+                <!-- Before/After Comparison -->
+                <div class="comparison-main">
+                    <div class="comparison-container">
+                        <div class="image-comparison">
+                            <div class="before-after">
+                                <div class="image-box">
+                                    <h3>📸 Ảnh gốc</h3>
+                                    <img id="originalImage" src="" alt="Original photo">
+                                </div>
+                                
+                                <div class="arrow">→</div>
+                                
+                                <div class="image-box">
+                                    <h3>✨ Ảnh đã chỉnh sửa</h3>
+                                    <img id="generatedImage" src="" alt="Generated photo">
+                                    <div class="image-overlay">
+                                        <button class="download-btn" onclick="downloadImage()">
+                                            ⬇️ Tải xuống
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Multiple Results Gallery (if available) -->
+                <div class="generated-section" id="generatedSection" style="display: none;">
+                    <h3>🎨 Lựa chọn khác</h3>
+                    <div class="generated-gallery" id="generatedGallery">
+                        <!-- Additional images will be loaded here -->
+                    </div>
+                </div>
+                
+                <!-- Actions -->
+                <div class="result-actions">
+                    <button class="secondary-btn" onclick="startOver()">
+                        📸 Chụp ảnh mới
+                    </button>
+                    <button class="primary-btn" onclick="editAgain()">
+                        ✨ Chỉnh sửa lại
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="script.js"></script>
+    <script>
+        let currentResult = null;
+        let selectedImageIndex = 0;
+        
+        // Load result when page loads
+        window.addEventListener('load', function() {
+            const resultData = localStorage.getItem('processResult');
+            if (!resultData) {
+                PixelMind.showNotification('Không tìm thấy kết quả. Vui lòng thực hiện lại.', 'error');
+                window.location.href = 'index.html';
+                return;
+            }
+            
+            try {
+                currentResult = JSON.parse(resultData);
+                loadResult();
+            } catch (error) {
+                console.error('Error parsing result data:', error);
+                PixelMind.showNotification('Lỗi dữ liệu kết quả. Vui lòng thực hiện lại.', 'error');
+                window.location.href = 'index.html';
+            }
+        });
+        
+        function loadResult() {
+            if (!currentResult) return;
+            
+            // Load original image from localStorage
+            const capturedImageData = localStorage.getItem('capturedImage');
+            if (capturedImageData) {
+                document.getElementById('originalImage').src = capturedImageData;
+            }
+            
+            // Show result summary
+            const totalImages = currentResult.total_images || 1;
+            document.getElementById('resultSummary').textContent = 
+                `Đã tạo thành công ${totalImages} ảnh bằng AI`;
+            
+            // Load primary generated image
+            const primaryImage = currentResult.primary_image || currentResult.generated_images[0];
+            document.getElementById('generatedImage').src = `${PixelMind.API_BASE_URL}${primaryImage.url}`;
+            
+            // Show additional images if available
+            if (currentResult.generated_images && currentResult.generated_images.length > 1) {
+                loadAdditionalImages();
+            }
+        }
+        
+        function loadAdditionalImages() {
+            document.getElementById('generatedSection').style.display = 'block';
+            
+            const gallery = document.getElementById('generatedGallery');
+            const images = currentResult.generated_images;
+            
+            gallery.innerHTML = images.map((image, index) => `
+                <div class="generated-item ${index === 0 ? 'selected' : ''}" onclick="selectImage(${index})">
+                    <img src="${PixelMind.API_BASE_URL}${image.url}" alt="Lựa chọn ${index + 1}">
+                    <div class="image-number">${index + 1}</div>
+                </div>
+            `).join('');
+        }
+        
+        function selectImage(index) {
+            // Update selection in gallery
+            const items = document.querySelectorAll('.generated-item');
+            items.forEach((item, i) => {
+                if (i === index) {
+                    item.classList.add('selected');
+                } else {
+                    item.classList.remove('selected');
+                }
+            });
+            
+            // Update main display
+            selectedImageIndex = index;
+            const selectedImage = currentResult.generated_images[index];
+            document.getElementById('generatedImage').src = `${PixelMind.API_BASE_URL}${selectedImage.url}`;
+        }
+        
+        function downloadImage() {
+            if (!currentResult) return;
+            
+            const images = currentResult.generated_images || [currentResult.primary_image];
+            const selectedImage = images[selectedImageIndex];
+            
+            const downloadUrl = `${PixelMind.API_BASE_URL}/api/download/${selectedImage.filename}`;
+            
+            // Create temporary link for download
+            const link = document.createElement('a');
+            link.href = downloadUrl;
+            link.download = `pixelmind_edited.jpg`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            
+            PixelMind.showNotification('Đang tải ảnh...', 'success');
+        }
+        
+        function startOver() {
+            // Clear all stored data
+            PixelMind.clearAllData();
+            
+            // Go back to start
+            window.location.href = 'index.html';
+        }
+        
+        function editAgain() {
+            // Keep the captured image, just go back to edit
+            window.location.href = 'edit.html';
+        }
+        
+        // Keyboard navigation
+        document.addEventListener('keydown', function(e) {
+            const images = currentResult?.generated_images || [currentResult?.primary_image];
+            if (!images) return;
+            
+            if (e.key === 'ArrowLeft' && selectedImageIndex > 0) {
+                selectImage(selectedImageIndex - 1);
+            } else if (e.key === 'ArrowRight' && selectedImageIndex < images.length - 1) {
+                selectImage(selectedImageIndex + 1);
+            } else if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                downloadImage();
+            }
+        });
+    </script>
+</body>
+</html>

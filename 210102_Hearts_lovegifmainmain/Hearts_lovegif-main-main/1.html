@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Typing CSS Demo</title>
+    <style>
+        body {
+            background-color: #1e1e1e;
+            color: #00c3ff;
+            font-family: 'Courier New', monospace;
+            padding: 20px;
+            font-size: 16px;
+        }
+        #typewriter {
+            white-space: pre-wrap;
+            /* Giữ nguyên hoặc bỏ nếu bạn muốn loại bỏ thanh line */
+            /* border-left: 2px solid #00c3ff; */
+            padding-left: 10px;
+            animation: blink 0.7s step-end infinite;
+        }
+        @keyframes blink {
+            from, to { border-color: transparent }
+            50% { border-color: #00c3ff; }
+        }
+    </style>
+</head>
+<body>
+
+<pre id="typewriter"></pre>
+
+<audio id="typingSound" src="sounds/typewriter.mp3" preload="auto"></audio> 
+<script>
+    // Phần 1: Code CSS
+    const codePart1 = `container .birth {
+    width: 520px;
+    height: 440px;
+    left: 50%;
+    top: 50%;
+    position: absolute;
+    margin: -240px 0 0 -220px;
+}
+
+.birth .block {
+    right: 0;
+    position: absolute;
+    visibility: hidden;
+    background-color: yellow;
+}
+
+.birth .block div {
+    width: 40px;
+    height: 40px;
+    position: absolute;
+    background: url("../images/cake.png") no-repeat;
+    background-size: contain;
+    box-sizing: border-box;
+}
+    
+
+
+`; // Không có khoảng trắng cuối cùng ở đây
+
+    // Phần 2: Tin nhắn
+    const codePart2 = `
+Không biết bạn có thích khum nhưng mà...
+Chúc bạn tuổi mới luôn xinh đẹp, chăm chỉ và giỏi giang như z nha hẹ hẹ hẹ 😊😊😊`;
+
+    const target = document.getElementById("typewriter");
+    const typingSound = document.getElementById("typingSound");
+
+    let i = 0; // Chỉ số ký tự hiện tại
+    let currentPart = 1; // Đánh dấu phần hiện tại đang được gõ (1 hoặc 2)
+
+    // Hàm gõ chữ chung
+    function typeWriter() {
+        let textToType;
+        let speed;
+
+        if (currentPart === 1) {
+            textToType = codePart1;
+            speed = 30; // Tốc độ mặc định cho phần 1
+        } else { // currentPart === 2
+            textToType = codePart2;
+            speed = 60; // Tốc độ giảm cho phần 2
+        }
+
+        if (i < textToType.length) {
+            target.innerText += textToType.charAt(i);
+
+            // Chỉ phát âm thanh nếu ký tự hiện tại không phải là khoảng trắng, xuống dòng hoặc tab
+            if (textToType.charAt(i) !== ' ' && textToType.charAt(i) !== '\n' && textToType.charAt(i) !== '\t') {
+                typingSound.currentTime = 0; 
+                typingSound.play().catch(e => console.error("Error playing sound:", e));
+            }
+
+            i++;
+            setTimeout(typeWriter, speed);
+        } else {
+            // Khi phần hiện tại đã gõ xong
+            if (currentPart === 1) {
+                // Chuyển sang phần 2
+                currentPart = 2;
+                i = 0; // Reset chỉ số cho phần mới
+                // Có thể thêm một khoảng dừng ngắn giữa hai phần nếu muốn
+                setTimeout(typeWriter, 500); // Dừng 0.5 giây trước khi bắt đầu phần 2
+            } else {
+                // Cả hai phần đã gõ xong
+                typingSound.pause(); 
+            }
+        }
+    }
+
+    window.onload = () => {
+        typeWriter();
+    };
+</script>
+
+</body>
+</html>
